@@ -75,6 +75,7 @@ export async function generateProof(
   // Try decimal strings for all Field types (compatibility with @aztec/bb.js)
   const circuitInputs: Record<string, string> = {
     birth_year: String(vc.birth_year),
+    issued_at: String(vc.issued_at),
     msg_value: vc.msg_value,
     pubkey_x: vc.issuer_pubkey.x,
     pubkey_y: vc.issuer_pubkey.y,
