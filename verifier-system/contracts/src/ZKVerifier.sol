@@ -1,38 +1,53 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity ^0.8.27;
+
+import { IVerifier } from "./Verifier.sol";
 
 /// @title ZKVerifier
-/// @notice On-chain verifier that validates ZK proofs submitted by users.
-/// @dev Designed to be extended once a Noir-generated Solidity verifier is integrated.
+/// @notice On-chain gateway that validates ZK Honk proofs via the Noir-generated
+///         `HonkVerifier` and enforces replay protection.
+/// @dev Arch-Agent: all cryptographic logic is delegated to `IVerifier`, keeping
+///      this contract focused on access control and state management only.
 contract ZKVerifier {
     // -------------------------------------------------------------------------
     // Events
     // -------------------------------------------------------------------------
 
-    /// @notice Emitted when a proof is successfully verified.
+    /// @notice Emitted when a proof is successfully verified and recorded.
     event ProofVerified(address indexed submitter, bytes32 indexed proofHash);
 
-    /// @notice Emitted when a proof fails verification.
+    /// @notice Emitted when the underlying Honk verifier rejects the proof.
     event ProofRejected(address indexed submitter, bytes32 indexed proofHash);
 
     // -------------------------------------------------------------------------
     // State
     // -------------------------------------------------------------------------
 
-    /// @notice Tracks which proof hashes have already been verified (replay protection).
+    /// @notice The deployed Noir-generated Honk verifier contract.
+    IVerifier public immutable honkVerifier;
+
+    /// @notice Tracks recorded proof hashes to prevent double-spend / replay attacks.
+    /// @dev ZkSec-Agent: nullifier pattern — once a proof is used it can never be replayed.
     mapping(bytes32 => bool) public verifiedProofs;
+
+    // -------------------------------------------------------------------------
+    // Constructor
+    // -------------------------------------------------------------------------
+
+    /// @param _honkVerifier Address of the deployed `HonkVerifier` contract.
+    constructor(address _honkVerifier) {
+        require(_honkVerifier != address(0), "ZKVerifier: zero address");
+        honkVerifier = IVerifier(_honkVerifier);
+    }
 
     // -------------------------------------------------------------------------
     // Core Logic
     // -------------------------------------------------------------------------
 
-    /// @notice Verifies a ZK proof represented as raw bytes.
-    /// @dev In production this function should delegate to a Noir/UltraPlonk
-    ///      auto-generated verifier contract. For now it validates structural
-    ///      integrity and prevents double-spends.
-    /// @param proof  The raw proof bytes (e.g., from Barretenberg).
-    /// @param publicInputs  The public inputs committed to in the proof.
-    /// @return valid  True if the proof passed all checks.
+    /// @notice Verifies a ZK Honk proof and records it to prevent replays.
+    /// @param proof       Raw proof bytes produced by Barretenberg.
+    /// @param publicInputs The circuit's public inputs (min_age, current_year, etc.).
+    /// @return valid      True if the Honk verifier accepted the proof.
     function verifyProof(
         bytes calldata proof,
         bytes32[] calldata publicInputs
@@ -41,14 +56,10 @@ contract ZKVerifier {
         require(publicInputs.length > 0, "ZKVerifier: missing public inputs");
 
         bytes32 proofHash = keccak256(abi.encodePacked(proof, publicInputs));
-
         require(!verifiedProofs[proofHash], "ZKVerifier: proof already used");
 
-        // -----------------------------------------------------------------
-        // TODO: Replace with auto-generated Noir verifier call, e.g.:
-        //   valid = IUltraVerifier(verifierAddress).verify(proof, publicInputs);
-        // -----------------------------------------------------------------
-        valid = _structuralCheck(proof, publicInputs);
+        // Delegate to the Honk verifier — this is where all cryptography lives.
+        valid = honkVerifier.verify(proof, publicInputs);
 
         if (valid) {
             verifiedProofs[proofHash] = true;
@@ -58,32 +69,13 @@ contract ZKVerifier {
         }
     }
 
-    /// @notice View-only helper to check if a proof hash has been verified before.
-    /// @param proof       The raw proof bytes.
-    /// @param publicInputs The public inputs that were committed to.
-    /// @return alreadyUsed True if the proof has already been recorded.
+    /// @notice View-only helper — returns true if a proof has already been used.
+    /// @dev  Used by the Next.js backend to pre-check before submitting a transaction.
     function isProofUsed(
         bytes calldata proof,
         bytes32[] calldata publicInputs
-    ) external view returns (bool alreadyUsed) {
+    ) external view returns (bool) {
         bytes32 proofHash = keccak256(abi.encodePacked(proof, publicInputs));
         return verifiedProofs[proofHash];
-    }
-
-    // -------------------------------------------------------------------------
-    // Internal helpers
-    // -------------------------------------------------------------------------
-
-    /// @dev Minimal structural plausibility check.
-    ///      Replace entirely once the real verifier contract is integrated.
-    function _structuralCheck(
-        bytes calldata proof,
-        bytes32[] calldata publicInputs
-    ) internal pure returns (bool) {
-        // A real UltraPlonk proof is 2144+ bytes.
-        // Here we do a lightweight size guard as a placeholder.
-        if (proof.length < 32) return false;
-        if (publicInputs.length == 0) return false;
-        return true;
     }
 }

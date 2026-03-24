@@ -10,6 +10,32 @@ export interface ProofSubmission {
 export interface VerifyResponse {
   valid: boolean;
   message: string;
-  /** keccak256 of (proof || publicInputs) for traceability — never exposes raw data. */
+  /** keccak256 of (proof || publicInputs) for traceability — never exposes raw proof data. */
   proofHash?: string;
+  /** Chain transaction hash if the proof was submitted on-chain. */
+  txHash?: string;
 }
+
+/** ABI fragment for ZKVerifier — only the functions the backend needs. */
+export const ZK_VERIFIER_ABI = [
+  {
+    name: "isProofUsed",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "proof", type: "bytes" },
+      { name: "publicInputs", type: "bytes32[]" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+  },
+  {
+    name: "verifyProof",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "proof", type: "bytes" },
+      { name: "publicInputs", type: "bytes32[]" },
+    ],
+    outputs: [{ name: "valid", type: "bool" }],
+  },
+] as const;
