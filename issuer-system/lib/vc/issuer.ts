@@ -21,10 +21,15 @@ export async function issueVC(
   // Load issuer's keypair
   const issuerKeypair = await loadIssuerKeypair();
 
-  // Sign birth_year with EdDSA-Poseidon
-  // This returns both the signature and the msg_value field element
+  // issued_at is fixed before signing so it can be bound into the signature
+  const issued_at = Math.floor(Date.now() / 1000); // Unix timestamp
+
+  // Sign Poseidon([birth_year, issued_at]) with EdDSA-Poseidon.
+  // This prevents the prover from reusing a valid signature on a different value
+  // because the signature now covers BOTH attributes.
   const { signature, msg_value } = await signBirthYear(
     registrationData.birth_year,
+    issued_at,
     issuerKeypair.privateKey
   );
 
@@ -32,7 +37,7 @@ export async function issueVC(
   const vc: VerifiableCredential = {
     birth_year: registrationData.birth_year,
     msg_value,
-    issued_at: Math.floor(Date.now() / 1000), // Unix timestamp
+    issued_at,
     credential_id: uuidv4(),
     issuer_pubkey: issuerKeypair.publicKey,
     signature,

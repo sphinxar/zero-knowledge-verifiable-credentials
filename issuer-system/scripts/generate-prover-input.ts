@@ -6,7 +6,7 @@ import { VerifiableCredential } from '../lib/vc/schema';
 
 /**
  * Generate Prover.toml input for the Noir circuit.
- * 
+ *
  * Usage:
  *   npx tsx scripts/generate-prover-input.ts                     # Generate from scratch (default birth_year=1990)
  *   npx tsx scripts/generate-prover-input.ts --vc path/to/vc.json # Generate from a downloaded VC file
@@ -22,6 +22,7 @@ async function generate() {
   const currentYear = new Date().getFullYear();
 
   let birth_year: number;
+  let issued_at: number;
   let msg_value: string;
   let pubkey_x: string;
   let pubkey_y: string;
@@ -42,6 +43,7 @@ async function generate() {
     const vc: VerifiableCredential = JSON.parse(fs.readFileSync(vcPath, 'utf-8'));
 
     birth_year = vc.birth_year;
+    issued_at = vc.issued_at;
     msg_value = vc.msg_value;
     pubkey_x = vc.issuer_pubkey.x;
     pubkey_y = vc.issuer_pubkey.y;
@@ -50,16 +52,13 @@ async function generate() {
     sig_s = vc.signature.S;
 
     console.log(`📄 Birth Year: ${birth_year}`);
-    console.log(`📌 msg_value: ${msg_value}`);
+    console.log(`📅 Issued At:  ${issued_at}`);
+    console.log(`📌 msg_value:  ${msg_value}`);
     console.log(`🔑 Issuer PubKey X: ${pubkey_x}`);
     console.log(`🔑 Issuer PubKey Y: ${pubkey_y}`);
 
     // Verify the signature from the VC
-    const isValid = await verifySignature(
-      birth_year,
-      vc.signature,
-      vc.issuer_pubkey
-    );
+    const isValid = await verifySignature(birth_year, issued_at, vc.signature, vc.issuer_pubkey);
     console.log(`\n✅ Signature verification: ${isValid ? 'VALID' : '❌ INVALID'}`);
 
     if (!isValid) {
@@ -73,12 +72,15 @@ async function generate() {
       ? parseInt(args[birthYearIndex + 1])
       : 1990;
 
+    issued_at = Math.floor(Date.now() / 1000);
+
     console.log(`🔧 Generating prover input from scratch...\n`);
     console.log(`📄 Birth Year: ${birth_year}`);
+    console.log(`📅 Issued At:  ${issued_at}`);
 
-    // Load issuer keypair and sign
+    // Load issuer keypair and sign Poseidon([birth_year, issued_at])
     const keypair = await loadIssuerKeypair();
-    const result = await signBirthYear(birth_year, keypair.privateKey);
+    const result = await signBirthYear(birth_year, issued_at, keypair.privateKey);
 
     msg_value = result.msg_value;
     pubkey_x = keypair.publicKey.x;
@@ -90,7 +92,7 @@ async function generate() {
     console.log(`📌 msg_value: ${msg_value}`);
 
     // Verify
-    const isValid = await verifySignature(birth_year, result.signature, keypair.publicKey);
+    const isValid = await verifySignature(birth_year, issued_at, result.signature, keypair.publicKey);
     console.log(`\n✅ Signature verification: ${isValid ? 'VALID' : '❌ INVALID'}`);
   }
 
@@ -100,6 +102,7 @@ async function generate() {
 
 # VC data (private inputs)
 birth_year = ${birth_year}
+issued_at = "${issued_at}"
 msg_value = "${msg_value}"
 
 # Issuer's EdDSA public key (private inputs)
