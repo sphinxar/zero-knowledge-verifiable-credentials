@@ -2,6 +2,7 @@
 src = "src"
 out = "out"
 libs = ["lib"]
+fs_permissions = [{ access = "read", path = "../../circuit/target/" }]
 
 # ── Optimizer ─────────────────────────────────────────────────────────────────
 # The Noir-generated HonkVerifier is ~33KB — above EIP-170's 24KB limit.

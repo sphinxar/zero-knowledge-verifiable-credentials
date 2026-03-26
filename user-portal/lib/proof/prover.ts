@@ -88,19 +88,19 @@ export async function generateProof(
 
   // Generate witness + proof
   const { witness } = await noir.execute(circuitInputs);
-  const proof = await backend.generateProof(witness);
+  const proof = await backend.generateProof(witness, { verifierTarget: 'evm'});
 
-  // onProgress?.(4, 'Verifying proof…');
+  onProgress?.(4, 'Verifying proof…');
 
-  // // Self-verify
-  // let verified = false;
-  // try {
-  //   verified = await backend.verifyProof(proof);
-  // } catch {
-  //   verified = false;
-  // }
+  // Self-verify
+  let verified = false;
+  try {
+    verified = await backend.verifyProof(proof, { verifierTarget: 'evm'});
+  } catch {
+    verified = false;
+  }
 
-  onProgress?.(4, 'Done!');
+  onProgress?.(5, 'Done!');
 
   // Convert proof to hex string
   const proofHex = Array.from(proof.proof as Uint8Array)
@@ -114,6 +114,6 @@ export async function generateProof(
       current_year: inputs.current_year,
     },
     generatedAt: Math.floor(Date.now() / 1000),
-    verified: false,
+    verified,
   };
 }

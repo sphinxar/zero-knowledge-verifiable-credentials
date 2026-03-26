@@ -48,6 +48,13 @@ export async function simulateVerifyProof(
   proof: `0x${string}`,
   publicInputs: `0x${string}`[]
 ): Promise<boolean> {
+
+  // console.log("proof", proof);
+  console.log("publicInputs", publicInputs);
+
+  console.log("contractAddress", contractAddress);
+  console.log("rpcUrl", rpcUrl);
+
   if (!contractAddress) {
     throw new Error("ZK_VERIFIER_ADDRESS env variable is not set.");
   }

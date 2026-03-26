@@ -56,18 +56,34 @@ export default function ProofResultPage() {
     setSubmitResult(null);
 
     try {
-      const response = await fetch('/api/submit-proof', {
+      const formattedProof = proofData.proof.startsWith('0x')
+        ? proofData.proof
+        : `0x${proofData.proof}`;
+
+      const toBytes32Hex = (num: number) => `0x${num.toString(16).padStart(64, '0')}`;
+      const formattedPublicInputs = [
+        toBytes32Hex(proofData.publicInputs.min_age),
+        toBytes32Hex(proofData.publicInputs.current_year)
+      ];
+
+      const verifierUrl = process.env.NEXT_PUBLIC_VERIFIER_URL || 'http://localhost:3002';
+
+      const response = await fetch(`${verifierUrl}/api/verify`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(proofData),
+        body: JSON.stringify({
+          proof: formattedProof,
+          publicInputs: formattedPublicInputs
+        }),
       });
       const data = await response.json();
       setSubmitResult({
-        success: response.ok,
-        message: data.message || (response.ok ? 'Proof submitted successfully' : 'Submission failed'),
+        success: response.ok && data.valid,
+        message: data.message || (response.ok ? 'Proof verified on-chain!' : 'Verification failed'),
       });
-    } catch {
-      setSubmitResult({ success: false, message: 'Failed to connect to verifier' });
+    } catch (err) {
+      console.error(err);
+      setSubmitResult({ success: false, message: 'Failed to connect to verifier backend' });
     } finally {
       setSubmitting(false);
     }
