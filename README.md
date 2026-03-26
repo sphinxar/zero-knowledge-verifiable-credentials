@@ -4,49 +4,21 @@ A complete, end-to-end implementation of a privacy-preserving Verifiable Credent
 
 This system allows an authority to issue verifiable credentials containing sensitive user information (such as birth year), and enables users to prove statements about that data (e.g., "I am over 18") **without ever revealing the underlying data itself**.
 
-This project is built using **Noir & Aztec** for the zero-knowledge circuits, and **Next.js** for both the issuer and user applications. It utilizes **EdDSA signatures over the BabyJubJub curve** to guarantee high efficiency for ZK circuit evaluation.
+## 🎯 Overview
 
----
+This project provides a robust ecosystem for privacy-preserving identity management:
+1. **Issuer System**: Issues verifiable credentials signed with EdDSA on the BabyJubJub curve.
+2. **User Portal**: Client-side application for managing credentials and generating zero-knowledge proofs entirely in the browser.
+3. **Verifier System**: Backend and Smart Contracts to cryptographically verify the zero-knowledge proofs.
+4. **Circuits**: Noir-based logic to validate signatures and conditions (e.g., age thresholds) locally.
 
-## 🎯 Key Features
+## 🔐 Why Zero-Knowledge and BabyJubJub?
 
-- **ZK-Proof Compatible Signatures**: Utilizes EdDSA (BabyJubJub) and Poseidon Hash, reducing signature verification constraints in circuits to ~150 constraints.
-- **Selective Disclosure**: Prove you meet specific criteria (like minimum age) without exposing your exact birth year or other privacy-sensitive data.
-- **Client-Side Proving**: High-performance, fully browser-based ZK proof generation using Noir WASM and Barretenberg.
-- **End-to-End Flow**: Includes everything from credential issuance to client-side storage and proof generation.
+Traditional digital signatures like ECDSA or RSA are incredibly expensive to verify inside zero-knowledge circuits, regularly taking upward of 25,000+ constraints.
 
----
+To solve this, this system implements **EdDSA over the BabyJubJub curve** paired with the **Poseidon Hash function**. This exact cryptography is heavily optimized for SNARKs/STARKs and is used across leading privacy networks like Aztec and Tornado Cash.
 
-## 🏗️ Architecture
-
-The platform is split into three main components:
-
-### 1. 🏢 `issuer-system/`
-
-A Next.js application responsible for generating and signing Verifiable Credentials.
-
-- Receives user registration data.
-- Hashes data using Poseidon.
-- Signs the hash using the Issuer's private EdDSA key.
-- Issues a downloadable JSON Verifiable Credential to the user.
-
-### 2. 💻 `user-portal/`
-
-A Next.js frontend where users manage their VCs and generate Zero-Knowledge Proofs.
-
-- **Import**: Load issued JSON VCs into local secure storage.
-- **Prove**: Computes the ZK proof directly in the browser using Noir.js (`@noir-lang/noir_js`) and Barretenberg WebAssembly.
-- **Export**: Generates a zero-knowledge proof proving criteria (e.g., age) to a verifier without disclosing the VC content.
-
-### 3. ⚙️ `circuit/`
-
-The core Zero-Knowledge circuit written in **Noir**.
-
-- Verifies the EdDSA-Poseidon signature on the credential data.
-- Performs age threshold math (checking that `current_year - birth_year >= min_age`).
-- Guarantees data privacy.
-
----
+By restricting cryptographic operations to SNARK-friendly curves, the verification complexity drops from constraints in the tens of thousands to roughly **150 constraints**, making mobile and browser-based client-side proving exceptionally fast and viable.
 
 ## 🛠️ Tech Stack
 
@@ -55,9 +27,8 @@ The core Zero-Knowledge circuit written in **Noir**.
 - **Zero-Knowledge Architecture**:
   - [Noir](https://noir-lang.org/) (ZK Programming Language)
   - [Noir.js & Barretenberg WASM](https://github.com/AztecProtocol/aztec-packages) (Client-side prover)
+- **Smart Contracts**: Solidity, Foundry
 - **Cryptography**: `circomlibjs` (EdDSA & Poseidon Hash)
-
----
 
 ## 🚀 Quick Start
 
@@ -104,27 +75,33 @@ npm run dev -- -p 3001
 # The portal will start on http://localhost:3001
 ```
 
-### 4. Compile the Noir Circuit (Optional)
+### 4. Start the Verifier Backend
 
-The circuit is already pre-compiled as an artifact in `user-portal/public/circuit.json`, but if you wish to modify and recompile the circuit:
+In a new terminal:
 
 ```bash
-cd circuit
-nargo compile
-# Then copy the artifact from target/ to user-portal/public/
+cd verifier-system/backend
+
+# Install dependencies
+npm install
+
+# Run the verifier backend
+npm run dev
+# The verifier backend will start on http://localhost:3000 (adjust port if needed)
 ```
 
----
+## 📁 Project Structure
 
-## 🔐 Cryptography Deep Dive
-
-Traditional digital signatures like ECDSA or RSA are incredibly expensive to verify inside zero-knowledge circuits, regularly taking upward of 25,000+ constraints.
-
-To solve this, this system implements **EdDSA over the BabyJubJub curve** paired with the **Poseidon Hash function**. This exact cryptography is heavily optimized for SNARKs/STARKs and is used across leading privacy networks like Aztec and Tornado Cash.
-
-By restricting cryptographic operations to SNARK-friendly curves, the verification complexity drops from constraints in the tens of thousands to roughly **150 constraints**, making mobile and browser-based client-side proving exceptionally fast and viable.
-
----
+```
+prot_a2/
+├── issuer-system/            # Issues EdDSA-signed verifiable credentials
+├── user-portal/              # Browser-based wallet & ZK proof generator
+├── verifier-system/
+│   ├── backend/              # API to robustly validate ZK proofs
+│   └── contracts/            # Smart contracts for on-chain verification
+├── circuit/                  # Noir circuit artifact and logic
+└── README.md                 # Root documentation
+```
 
 ## 📚 Further Documentation
 
@@ -132,9 +109,30 @@ For component-specific configurations, please refer to their respective READMEs:
 
 - [Issuer System README](./issuer-system/README.md)
 - [User Portal README](./user-portal/README.md)
+- [Verifier Backend README](./verifier-system/backend/README.md)
+- [Verifier Contracts README](./verifier-system/contracts/README.md)
 
----
+## 🤝 Contributing
+
+This is a reference implementation for educational purposes. Feel free to:
+
+- Report issues
+- Suggest improvements
+- Fork and customize
+
+## ⚠️ Disclaimer
+
+This is a reference implementation. For production use:
+- Conduct a security audit
+- Implement proper key management
+- Add comprehensive logging
+- Set up monitoring
 
 ## 📝 License
 
 This project is part of a thesis on Zero-Knowledge Verifiable Credentials. MIT License.
+
+---
+
+**Built with:**
+- Next.js 16 • Noir.js • TypeScript • Tailwind CSS • Foundry

@@ -1,47 +1,69 @@
 # Verifier System Backend
 
-Provide a secure and authoritative verification layer for the ZK-identity ecosystem. This backend service validates zero-knowledge (Honk) proofs, preventing replay attacks and ensuring structural integrity before communicating with on-chain smart contracts. It acts as the robust middle-layer between client-side proof generation and the blockchain.
+A Next.js-based middle-layer backend providing a secure and authoritative verification for the ZK-identity ecosystem. 
 
-## Features
+## 🎯 What This System Does
 
-- **ZK Proof Validation**: Deep structural checking and validation of incoming Honk proofs and public inputs.
-- **On-chain Simulation**: Utilizes Viem to simulate `verifyProof` executions locally without incurring gas fees, gracefully capturing reverts or smart contract layer rejections.
-- **Replay Protection**: Proactively queries the `isProofUsed` function on the smart contract, preventing submission of already-used proofs.
-- **Traceability Hash Generation**: Computes a fast SHA-256 hash of the proof data for secure logging and auditing, without exposing raw proofs.
-- **Resilient Error Handling**: Returns precise status codes (400, 409, 422, 502, 503) based on granular error types like missing configurations, invalid JSON, or EVM transaction failures.
+This backend service validates zero-knowledge (Honk) proofs, preventing replay attacks and ensuring structural integrity before communicating with on-chain smart contracts. It acts as the robust middle-layer between client-side proof generation and the blockchain.
 
-## Tech Stack
+1. **Validates ZK Proofs**: Conducts deep structural checking and validation of incoming Honk proofs and public inputs.
+2. **Simulates On-chain Execution**: Utilizes Viem to simulate `verifyProof` executions locally without incurring gas fees, gracefully capturing reverts.
+3. **Prevents Replay Attacks**: Proactively queries the `isProofUsed` function on the smart contract, preventing submission of already-used proofs.
+4. **Calculates Traceability Hashes**: Computes a fast SHA-256 hash of the proof data for secure logging and auditing.
+5. **Handles Errors Gracefully**: Returns precise status codes based on granular error types.
 
-- **Framework**: [Next.js](https://nextjs.org/) (specifically leveraging App Router for API endpoints)
-- **Language**: [TypeScript](https://www.typescriptlang.org/)
+## 🛠️ Tech Stack
+
+- **Framework**: [Next.js](https://nextjs.org/) (App Router API endpoints)
+- **Language**: TypeScript
 - **Ethereum Interactions**: [Viem](https://viem.sh/) (handling RPC client, anvil chains, and ABI structures)
 - **Tooling**: ESLint, Tailwind CSS
 
-## Installation
+## 📋 Prerequisites
 
-1. Clone the repository and navigate to the backend directory:
-   ```bash
-   cd path/to/verifier-system/backend
-   ```
-2. Install dependencies using your preferred package manager (npm recommended):
-   ```bash
-   npm install
-   ```
-3. Prepare the necessary environment variables explicitly derived from your deployed verifier smart contract.
+- Node.js 18+ (`node --version`)
+- npm or yarn
+- A deployed `ZKVerifier` smart contract (see the `contracts` directory).
 
-## Usage
+## 🚀 Quick Start
 
-### Local Development
+### 1. Install Dependencies
 
-Start the development server to listen for API requests:
+```bash
+cd backend
+npm install
+```
+
+### 2. Configure Environment Variables
+
+Create a `.env.local` containing the required blockchain information.
+
+```bash
+cp .env.local.example .env.local
+```
+
+Example content:
+
+```env
+# REQUIRED: The address of your deployed ZKVerifier contract
+ZK_VERIFIER_ADDRESS=0xYourContractAddressHere
+
+# OPTIONAL: The RPC URL for querying EVM chain (Default: http://127.0.0.1:8545 for anvil)
+NEXT_PUBLIC_RPC_URL=your_rpc_url
+
+# OPTIONAL: Define the target chain ID (e.g., 1337 for localhost, 11155111 for Sepolia)
+NEXT_PUBLIC_CHAIN_ID=1337
+```
+
+### 3. Run Development Server
 
 ```bash
 npm run dev
 ```
 
-The server will initialize on `http://localhost:3000` by default.
+The server will initialize on http://localhost:3000 by default.
 
-### Production Environment
+### 4. Build for Production
 
 To deploy the service in an optimized state:
 
@@ -50,18 +72,31 @@ npm run build
 npm start
 ```
 
-## Project Structure
+## 📁 Project Structure
 
-- `src/app/api/verify/route.ts` - Main API endpoint orchestrating ZK proof consumption, validation, hashing, and response logic.
-- `src/lib/chain.ts` - Encapsulates direct blockchain interactions, initializing the Viem client, simulating verification, and checking proof reuse.
-- `src/lib/validateProof.ts` - Custom algorithms to validate proof submission and parameters shapes.
-- `src/types/proof.ts` - Core TypeScript types and the `ZKVerifier` contract ABI.
+```
+backend/
+├── src/
+│   ├── app/
+│   │   └── api/
+│   │       └── verify/
+│   │           └── route.ts  # Main API endpoint orchestrating ZK proof consumption
+│   ├── lib/
+│   │   ├── chain.ts          # Encapsulates direct blockchain interactions using Viem
+│   │   └── validateProof.ts  # Algorithms to validate proof submission shapes
+│   └── types/
+│       └── proof.ts          # Core TypeScript types and the ZKVerifier contract ABI
+└── README.md
+```
 
-## API or Smart Contract
+## 🌐 API Endpoints
 
-### API Endpoint: `POST /api/verify`
+### POST `/api/verify`
+
+Main endpoint to submit Honk proofs for validation.
 
 **Request Payload:**
+
 ```json
 {
   "proof": "0xYourGeneratedProofString...",
@@ -73,38 +108,26 @@ npm start
 ```
 
 **Responses:**
+
 - `200 OK`: `{ "valid": true, "message": "...", "proofHash": "0x..." }` — Verified successfully.
 - `400 Bad Request`: On-chain simulation rejected proof or malformed request payload.
 - `409 Conflict`: The proof has already been processed and used.
 - `422 Unprocessable Entity`: Proof structure is fundamentally invalid.
 - `502 / 503`: Network configuration failure or unconfigured smart contract bounds.
 
-*(Assumption: API payload matches schema defined in `validateProofSubmission`)*
-
-## Configuration
-
-To enable correct blockchain interaction, ensure you create a `.env.local` containing:
-
-```env
-# REQUIRED: The address of your deployed ZKVerifier contract
-ZK_VERIFIER_ADDRESS=0xYourContractAddressHere
-
-# OPTIONAL: The RPC URL for querying EVM chain (Default: http://127.0.0.1:8545 for anvil)
-NEXT_PUBLIC_RPC_URL=your_rpc_url
-
-# OPTIONAL: Define the target chain ID
-NEXT_PUBLIC_CHAIN_ID=1337
-```
-
-## Contributing
+## 🤝 Contributing
 
 Contributions to improve the verifier-system's security and efficiency are highly encouraged:
 1. Fork the codebase.
 2. Create an isolated feature or fix branch (`git checkout -b feature/NewValidationRule`).
 3. Commit logically organized changes (`git commit -m "Add robust edge-case validation"`).
 4. Push your branch (`git push origin feature/NewValidationRule`).
-5. Open a well-documented Pull Request describing the modifications and impacts.
+5. Open a Pull Request describing the modifications and impacts.
 
-## License
+## 📝 License
 
-This project operates under the MIT License - feel free to build over and extend responsibly. See the LICENSE placeholder for full details.
+This project operates under the MIT License - feel free to build over and extend responsibly.
+
+---
+
+**Built with:** Next.js 16 • TypeScript • Viem

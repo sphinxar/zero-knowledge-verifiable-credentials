@@ -15,6 +15,7 @@ Traditional signatures (ECDSA/RSA) require **25,000+ constraints** in ZK circuit
 **EdDSA on BabyJubJub requires only ~150 constraints** - making ZK proofs practical.
 
 This is the **same cryptography** used by:
+
 - Tornado Cash
 - Aztec Network
 - Noir circuits
@@ -182,6 +183,7 @@ npm run test-crypto
 ```
 
 Tests:
+
 - ✅ Poseidon hashing
 - ✅ EdDSA signing
 - ✅ Signature verification
@@ -200,12 +202,14 @@ Tests:
 ### Private Key Management
 
 **❌ NEVER:**
+
 - Commit `.env.local` to Git
 - Hardcode private keys in code
 - Share private keys
 - Store keys in plain text in production
 
 **✅ ALWAYS:**
+
 - Use environment variables
 - Rotate keys periodically
 - Use HSM/KMS in production
@@ -214,6 +218,7 @@ Tests:
 ### Production Recommendations
 
 For production, use:
+
 - **AWS KMS** (Key Management Service)
 - **Google Cloud KMS**
 - **HashiCorp Vault**
@@ -227,7 +232,7 @@ Add rate limiting to prevent abuse:
 // In app/api/issue-vc/route.ts
 const limiter = new RateLimiter({
   tokensPerInterval: 10,
-  interval: "hour"
+  interval: "hour",
 });
 ```
 
@@ -238,6 +243,7 @@ const limiter = new RateLimiter({
 Issues a new verifiable credential.
 
 **Request:**
+
 ```json
 {
   "full_name": "John Doe",
@@ -247,6 +253,7 @@ Issues a new verifiable credential.
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -265,6 +272,7 @@ Issues a new verifiable credential.
 Returns the issuer's public key.
 
 **Response:**
+
 ```json
 {
   "public_key": {
@@ -283,6 +291,7 @@ vercel
 ```
 
 Add environment variables in Vercel dashboard:
+
 - Settings → Environment Variables
 - Add `ISSUER_PRIVATE_KEY`
 
@@ -323,6 +332,7 @@ See `TUTORIAL.md` for the complete implementation guide.
 ## 🤝 Contributing
 
 This is a reference implementation for educational purposes. Feel free to:
+
 - Report issues
 - Suggest improvements
 - Fork and customize
@@ -330,6 +340,7 @@ This is a reference implementation for educational purposes. Feel free to:
 ## ⚠️ Disclaimer
 
 This is a reference implementation. For production use:
+
 - Conduct security audit
 - Implement proper key management
 - Add comprehensive logging
@@ -344,12 +355,14 @@ MIT License - See LICENSE file for details
 ---
 
 **Built with:**
+
 - Next.js 16
 - TypeScript
 - circomlibjs (EdDSA & Poseidon)
 - Tailwind CSS
 
 **Compatible with:**
+
 - Noir circuits
 - Aztec Network
 - Any ZK system supporting BabyJubJub
